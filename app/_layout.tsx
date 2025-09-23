@@ -21,7 +21,6 @@ export default function RootLayout() {
           <Stack.Screen name="welcome" options={{ headerShown: false }} />
           <Stack.Screen name="TouristLoginScreen" options={{ headerShown: false }} />
           <Stack.Screen name="TouristRegistrationScreen" options={{ headerShown: false }} />
-          <Stack.Screen name="AdminLoginScreen" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
         </Stack>

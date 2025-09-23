@@ -4,7 +4,7 @@ export interface FormData {
   lastName: string;
   email: string;
   phone: string;
-  passport: string;
+  gender: string;
   nationality: string;
   dateOfBirth: string;
   

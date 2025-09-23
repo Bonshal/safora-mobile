@@ -40,7 +40,7 @@ export function SafetyAlerts() {
 
       <View className="space-y-3">
         {riskAlerts.map((alert, index) => (
-          <View key={index} className={`border p-3 rounded-lg ${getRiskColor(alert.level)}`}>
+          <View key={index} className={`border p-3 rounded-lg mb-2 ${getRiskColor(alert.level)}`}>
             <View className="flex-row items-start justify-between w-full">
                 {getRiskIcon(alert.type)}
               <View className="flex-1 ml-3">

@@ -1,6 +1,6 @@
 
 import { CheckCircle2, ChevronDown, ChevronUp, Clock, MapPin } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafetyScore } from '../components/dashboard/SafetyScore';
 
@@ -144,4 +144,6 @@ export function TripPlanScreen() {
     </ScrollView>
   );
 }
+
+export default TripPlanScreen;
 

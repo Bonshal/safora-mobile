@@ -1,19 +1,19 @@
 import { ChevronDown, X } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
-  Dimensions,
-  Platform,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    Platform,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring
 } from 'react-native-reanimated';
 
 // Mock travel destinations data (keeping for future use)
@@ -100,36 +100,51 @@ export default function RidesScreen() {
     height: bottomSheetHeight.value,
   }));
 
-  // Default map region (centered on US)
+  // Default map region (centered on Shillong - user's location)
   const defaultRegion = {
-    latitude: 39.8283,
-    longitude: -98.5795,
-    latitudeDelta: 20,
-    longitudeDelta: 20,
+    latitude: 25.5788, // Shillong coordinates (user's location)
+    longitude: 91.8933,
+    latitudeDelta: 0.05, // Zoomed in more for local area
+    longitudeDelta: 0.05,
   };
 
-  // Sample markers for major cities
+  // User's current location (mock)
+  const userLocation = {
+    latitude: 25.5788, // Shillong
+    longitude: 91.8933,
+  };
+
+  // Sample markers for local destinations around Shillong
   const cityMarkers = [
-    { id: 1, latitude: 40.7128, longitude: -74.0060, title: 'New York' },
-    { id: 2, latitude: 34.0522, longitude: -118.2437, title: 'Los Angeles' },
-    { id: 3, latitude: 41.8781, longitude: -87.6298, title: 'Chicago' },
-    { id: 4, latitude: 25.7617, longitude: -80.1918, title: 'Miami' },
+    { id: 1, latitude: 25.2993, longitude: 91.4458, title: 'Mawsynram' },
+    { id: 2, latitude: 25.2639, longitude: 91.5830, title: 'Cherrapunji' },
+    { id: 3, latitude: 25.0961, longitude: 91.3668, title: 'Nongstoin' },
+    { id: 4, latitude: 25.6751, longitude: 91.7144, title: 'Umiam Lake' },
   ];
 
   return (
-    <View className="flex-1 bg-white">
+    <View className="flex-1 bg-fintech-bg-light">
       {/* Map Section - Top Half */}
-      <View className="flex-1 bg-gray-100 relative">
+      <View className="flex-1 bg-fintech-bg-light relative">
         {/* Cross-platform MapView */}
         <MapView
           provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
           style={{ flex: 1 }}
           initialRegion={defaultRegion}
-          showsUserLocation={true}
+          showsUserLocation={false} // Disable default user location
           showsMyLocationButton={false}
           showsCompass={false}
           mapType="standard"
         >
+          {/* User's current location marker (Shillong) */}
+          <Marker
+            coordinate={userLocation}
+            title="Your Location"
+            description="Shillong, Meghalaya"
+            pinColor="blue"
+          />
+          
+          {/* Other destination markers */}
           {cityMarkers.map((marker) => (
             <Marker
               key={marker.id}
@@ -143,20 +158,20 @@ export default function RidesScreen() {
         </MapView>
         
         {/* Close button (top right) */}
-        <TouchableOpacity className="absolute top-12 right-4 bg-white w-10 h-10 rounded-full items-center justify-center shadow-md">
-          <X size={20} color="#000" />
+        <TouchableOpacity className="absolute top-16 right-6 bg-fintech-bg-card w-12 h-12 rounded-2xl items-center justify-center shadow-lg border border-fintech-border">
+          <X size={24} color="#0f172a" />
         </TouchableOpacity>
       </View>
 
       {/* Bottom Sheet - Plan Your Intercity Ride */}
       <Animated.View 
-        className="bg-white rounded-t-3xl absolute bottom-0 left-0 right-0"
+        className="bg-fintech-bg-card rounded-t-3xl absolute bottom-0 left-0 right-0 shadow-lg border-t border-fintech-border"
         style={[bottomSheetStyle]}
       >
         <GestureDetector gesture={panGesture}>
-          <View className="px-4 pt-2 pb-4">
+          <View className="px-6 pt-4 pb-6">
             {/* Draggable Handle bar */}
-            <View className="w-12 h-1 bg-gray-300 rounded-full self-center mb-4" />
+            <View className="w-12 h-1.5 bg-fintech-border rounded-full self-center mb-6" />
           </View>
         </GestureDetector>
         
@@ -166,104 +181,104 @@ export default function RidesScreen() {
           contentContainerStyle={{ paddingBottom: 20 }}
         >
           {/* Header */}
-          <View className="px-6 mb-8">
-            <Text className="text-2xl font-bold text-gray-900 mb-1">Your Route</Text>
-            <Text className="text-sm text-gray-500">4 stops • 21km total</Text>
+          <View className="px-6 mb-6">
+            <Text className="text-3xl font-bold text-fintech-text-primary mb-2">Your Route</Text>
+            <Text className="text-base text-fintech-text-secondary font-medium">4 stops • 21km total</Text>
           </View>
 
           {/* Route Progress */}
           <View className="px-6 relative">
             {/* Continuous Progress Line - Background (Empty/Gray) */}
-            <View className="absolute left-8 top-2 w-1 bg-gray-300 rounded-full" style={{ height: 300 }} />
+            <View className="absolute left-9 top-4 w-1 bg-fintech-border rounded-full" style={{ height: 320 }} />
             
-            {/* Continuous Progress Line - Filled (Green up to current location) */}
-            <View className="absolute left-8 top-2 w-1 bg-green-500 rounded-full" style={{ height: 140 }} />
+            {/* Continuous Progress Line - Filled (Teal up to current location) */}
+            <View className="absolute left-9 top-4 w-1 bg-fintech-teal rounded-full" style={{ height: 160 }} />
             
             {/* Visited Places - Collapsible */}
             <TouchableOpacity 
               onPress={() => setShowVisitedPlaces(!showVisitedPlaces)}
-              className="flex-row items-center mb-4 bg-gray-50 rounded-xl p-4 relative"
+              className="flex-row items-center mb-8 bg-fintech-teal/5 rounded-2xl p-5 relative border border-fintech-teal/20"
             >
-              <View className="items-center mr-4 z-10">
-                <View className="w-5 h-5 bg-green-500 rounded-full border-4 border-white shadow-lg" />
+              <View className="items-center mr-5 z-10">
+                <View className="w-6 h-6 bg-fintech-teal rounded-full border-4 border-white shadow-md" />
               </View>
               <View className="flex-1">
-                <Text className="text-lg font-semibold text-gray-900">Visited places</Text>
-                <Text className="text-sm text-gray-600">2 locations • 9km total</Text>
+                <Text className="text-lg font-bold text-fintech-text-primary mb-1">Visited places</Text>
+                <Text className="text-sm text-fintech-text-secondary font-medium">2 locations • 9km total</Text>
               </View>
               <ChevronDown 
-                size={20} 
-                color="#6B7280" 
+                size={24} 
+                color="#64748b" 
                 style={{ transform: [{ rotate: showVisitedPlaces ? '180deg' : '0deg' }] }}
               />
             </TouchableOpacity>
 
             {/* Expanded Visited Places */}
             {showVisitedPlaces && (
-              <View className="mb-4 bg-gray-50 rounded-xl p-4 ml-6">
-                <View className="flex-row items-start mb-3">
-                  <View className="w-3 h-3 bg-green-500 rounded-full mr-3 mt-2" />
+              <View className="mb-8 bg-fintech-teal/5 rounded-2xl p-5 ml-8 border border-fintech-teal/20">
+                <View className="flex-row items-start mb-4">
+                  <View className="w-4 h-4 bg-fintech-teal rounded-full mr-4 mt-1" />
                   <View className="flex-1">
-                    <Text className="text-base font-medium text-gray-900">Home</Text>
-                    <Text className="text-sm text-gray-600">497 Evergreen Rd, Roseville, CA 95673</Text>
-                    <Text className="text-xs text-green-600 font-medium mt-1">Completed • 2km</Text>
+                    <Text className="text-base font-semibold text-fintech-text-primary mb-1">Home</Text>
+                    <Text className="text-sm text-fintech-text-secondary leading-5">497 Evergreen Rd, Roseville, CA 95673</Text>
+                    <Text className="text-xs text-fintech-teal font-semibold mt-2 uppercase tracking-wide">Completed • 2km</Text>
                   </View>
                 </View>
                 <View className="flex-row items-start">
-                  <View className="w-3 h-3 bg-green-500 rounded-full mr-3 mt-2" />
+                  <View className="w-4 h-4 bg-fintech-teal rounded-full mr-4 mt-1" />
                   <View className="flex-1">
-                    <Text className="text-base font-medium text-gray-900">Gas Station</Text>
-                    <Text className="text-sm text-gray-600">Main St, Roseville, CA 95678</Text>
-                    <Text className="text-xs text-green-600 font-medium mt-1">Completed • 7km</Text>
+                    <Text className="text-base font-semibold text-fintech-text-primary mb-1">Gas Station</Text>
+                    <Text className="text-sm text-fintech-text-secondary leading-5">Main St, Roseville, CA 95678</Text>
+                    <Text className="text-xs text-fintech-teal font-semibold mt-2 uppercase tracking-wide">Completed • 7km</Text>
                   </View>
                 </View>
               </View>
             )}
 
             {/* Current Location */}
-            <View className="flex-row items-start mb-6 relative">
+            <View className="flex-row items-start mb-8 relative bg-blue-50 rounded-2xl p-5 border border-blue-200">
               <View className="items-center mr-5 mt-1 z-10">
-                <View className="w-6 h-6 bg-blue-500 rounded-full border-4 border-white shadow-lg" />
+                <View className="w-7 h-7 bg-blue-500 rounded-full border-4 border-white shadow-lg" />
               </View>
               <View className="flex-1 pt-0.5">
-                <Text className="text-lg font-semibold text-blue-600 mb-1">📍 Current Location</Text>
-                <Text className="text-base font-semibold text-gray-900 mb-1">Morning Cafe</Text>
-                <Text className="text-sm text-gray-600 leading-5">To St. Palmspring Way Roseville, CA 95847</Text>
+                <Text className="text-sm font-bold text-blue-600 mb-2 uppercase tracking-wider">📍 Current Location</Text>
+                <Text className="text-xl font-bold text-fintech-text-primary mb-2">Morning Cafe</Text>
+                <Text className="text-base text-fintech-text-secondary leading-6">To St. Palmspring Way Roseville, CA 95847</Text>
               </View>
             </View>
 
             {/* Next Destinations */}
-            <View className="mb-4">
-              <Text className="text-lg font-semibold text-gray-900 mb-4 ml-10">Next destinations</Text>
+            <View className="mb-6">
+              <Text className="text-xl font-bold text-fintech-text-primary mb-6 ml-1">Next destinations</Text>
               
               {/* 500cc foodies club */}
-              <View className="flex-row items-start mb-6 relative">
+              <View className="flex-row items-start mb-6 relative bg-fintech-bg-light rounded-2xl p-5 border border-fintech-border">
                 <View className="items-center mr-5 mt-1 z-10">
-                  <View className="w-5 h-5 bg-gray-400 rounded-full border-4 border-white shadow-sm" />
+                  <View className="w-6 h-6 bg-fintech-text-secondary rounded-full border-4 border-white shadow-sm" />
                 </View>
                 <View className="flex-1 pt-0.5">
-                  <Text className="text-lg font-semibold text-gray-900 mb-1">500cc foodies club</Text>
-                  <Text className="text-sm text-gray-600 leading-5">Anandaya Colony, CA 95673</Text>
-                  <Text className="text-xs text-gray-500 font-medium mt-2">12km remaining</Text>
+                  <Text className="text-lg font-bold text-fintech-text-primary mb-2">500cc foodies club</Text>
+                  <Text className="text-base text-fintech-text-secondary leading-6 mb-2">Anandaya Colony, CA 95673</Text>
+                  <Text className="text-sm text-fintech-text-secondary font-semibold uppercase tracking-wide">12km remaining</Text>
                 </View>
               </View>
 
               {/* Work - Final destination */}
-              <View className="flex-row items-start mb-8 relative">
+              <View className="flex-row items-start mb-8 relative bg-orange-50 rounded-2xl p-5 border border-orange-200">
                 <View className="items-center mr-5 mt-1 z-10">
-                  <View className="w-5 h-5 bg-orange-500 rounded-full border-4 border-white shadow-lg" />
+                  <View className="w-6 h-6 bg-orange-500 rounded-full border-4 border-white shadow-lg" />
                 </View>
                 <View className="flex-1 pt-0.5">
-                  <Text className="text-lg font-semibold text-gray-900 mb-1">Work</Text>
-                  <Text className="text-sm text-gray-600 leading-5">497 Evergreen Rd, Roseville, CA 95673</Text>
-                  <Text className="text-xs text-orange-600 font-medium mt-2">Final destination</Text>
+                  <Text className="text-lg font-bold text-fintech-text-primary mb-2">Work</Text>
+                  <Text className="text-base text-fintech-text-secondary leading-6 mb-2">497 Evergreen Rd, Roseville, CA 95673</Text>
+                  <Text className="text-sm text-orange-600 font-bold uppercase tracking-wide">Final destination</Text>
                 </View>
               </View>
             </View>
 
             {/* Add Route Button */}
-            <TouchableOpacity className="bg-blue-500 rounded-xl py-4 px-6 mb-6 shadow-lg">
-              <Text className="text-white text-center font-semibold text-base">Add Route</Text>
+            <TouchableOpacity className="bg-fintech-teal rounded-2xl py-5 px-6 mb-6 shadow-lg">
+              <Text className="text-white text-center font-bold text-lg">Add Route</Text>
             </TouchableOpacity>
           </View>
 
