@@ -1,6 +1,7 @@
-import { ChevronDown, X } from 'lucide-react-native';
-import React, { useState } from 'react';
+import { ChevronDown, Locate, X, Plus, Minus } from 'lucide-react-native';
+import React, { useRef, useState } from 'react';
 import {
+    Alert,
     Dimensions,
     Platform,
     ScrollView,
@@ -9,7 +10,7 @@ import {
     View,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import Animated, {
     useAnimatedStyle,
     useSharedValue,
@@ -58,6 +59,19 @@ const travelDestinations = [
 
 export default function RidesScreen() {
   const [showVisitedPlaces, setShowVisitedPlaces] = useState(false);
+  const mapRef = useRef<MapView>(null);
+  
+  // Draggable user location state
+  const [userLocation, setUserLocation] = useState({
+    latitude: 25.5788, // Shillong
+    longitude: 91.8933,
+  });
+  
+  // Zoom state for map
+  const [currentZoom, setCurrentZoom] = useState({
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  });
   
   // Get screen dimensions
   const { height: screenHeight } = Dimensions.get('window');
@@ -108,10 +122,126 @@ export default function RidesScreen() {
     longitudeDelta: 0.05,
   };
 
-  // User's current location (mock)
-  const userLocation = {
-    latitude: 25.5788, // Shillong
-    longitude: 91.8933,
+  // Danger zones (red circles indicating unsafe areas)
+  const dangerZones = [
+    {
+      id: 1,
+      latitude: 25.5650,
+      longitude: 91.8800,
+      radius: 500, // 500 meters
+      title: 'Landslide Risk Area',
+      description: 'Recent heavy rainfall has increased landslide risk'
+    },
+    {
+      id: 2,
+      latitude: 25.5950,
+      longitude: 91.9100,
+      radius: 300, // 300 meters
+      title: 'Flood Zone',
+      description: 'Area prone to flooding during monsoon'
+    }
+  ];
+
+  // Function to check if user location is in danger zone
+  const checkDangerZone = (newLocation: {latitude: number, longitude: number}) => {
+    for (const zone of dangerZones) {
+      const distance = getDistanceFromLatLonInM(
+        newLocation.latitude,
+        newLocation.longitude,
+        zone.latitude,
+        zone.longitude
+      );
+      if (distance <= zone.radius) {
+        Alert.alert(
+          '⚠️ Safety Warning',
+          `You are entering a danger zone: ${zone.title}\n\n${zone.description}`,
+          [
+            { text: 'Move to Safety', style: 'default' },
+            { text: 'I Understand', style: 'cancel' }
+          ]
+        );
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // Calculate distance between two coordinates in meters
+  const getDistanceFromLatLonInM = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 6371000; // Radius of the earth in meters
+    const dLat = deg2rad(lat2 - lat1);
+    const dLon = deg2rad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const d = R * c; // Distance in meters
+    return d;
+  };
+
+  const deg2rad = (deg: number) => {
+    return deg * (Math.PI / 180);
+  };
+
+  // Handle user location drag
+  const handleLocationDrag = (coordinate: {latitude: number, longitude: number}) => {
+    setUserLocation(coordinate);
+    checkDangerZone(coordinate);
+  };
+
+  // Focus on user location function - uses actual user location
+  const focusOnUserLocation = () => {
+    console.log('Location button pressed!'); // Debug log
+    if (mapRef.current) {
+      // Animate to the user's current location (wherever they've moved the pin)
+      mapRef.current.animateToRegion({
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+        latitudeDelta: currentZoom.latitudeDelta,
+        longitudeDelta: currentZoom.longitudeDelta,
+      }, 1000);
+    }
+  };
+
+  // Zoom In function
+  const zoomIn = () => {
+    if (mapRef.current) {
+      const newLatDelta = Math.max(currentZoom.latitudeDelta * 0.5, 0.001); // Minimum zoom limit
+      const newLonDelta = Math.max(currentZoom.longitudeDelta * 0.5, 0.001);
+      
+      setCurrentZoom({
+        latitudeDelta: newLatDelta,
+        longitudeDelta: newLonDelta,
+      });
+
+      mapRef.current.animateToRegion({
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+        latitudeDelta: newLatDelta,
+        longitudeDelta: newLonDelta,
+      }, 300);
+    }
+  };
+
+  // Zoom Out function
+  const zoomOut = () => {
+    if (mapRef.current) {
+      const newLatDelta = Math.min(currentZoom.latitudeDelta * 2, 1.0); // Maximum zoom limit
+      const newLonDelta = Math.min(currentZoom.longitudeDelta * 2, 1.0);
+      
+      setCurrentZoom({
+        latitudeDelta: newLatDelta,
+        longitudeDelta: newLonDelta,
+      });
+
+      mapRef.current.animateToRegion({
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+        latitudeDelta: newLatDelta,
+        longitudeDelta: newLonDelta,
+      }, 300);
+    }
   };
 
   // Sample markers for local destinations around Shillong
@@ -128,6 +258,7 @@ export default function RidesScreen() {
       <View className="flex-1 bg-fintech-bg-light relative">
         {/* Cross-platform MapView */}
         <MapView
+          ref={mapRef}
           provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
           style={{ flex: 1 }}
           initialRegion={defaultRegion}
@@ -136,13 +267,85 @@ export default function RidesScreen() {
           showsCompass={false}
           mapType="standard"
         >
-          {/* User's current location marker (Shillong) */}
+          {/* Danger zones (red circles) */}
+          {dangerZones.map((zone) => (
+            <Circle
+              key={zone.id}
+              center={{
+                latitude: zone.latitude,
+                longitude: zone.longitude,
+              }}
+              radius={zone.radius}
+              fillColor="rgba(255, 0, 0, 0.2)"
+              strokeColor="rgba(255, 0, 0, 0.8)"
+              strokeWidth={2}
+            />
+          ))}
+
+          {/* User's location circle (Google Maps style) */}
+          <Circle
+            center={userLocation}
+            radius={25} // Slightly larger circle for better visibility
+            fillColor="rgba(66, 133, 244, 0.2)"
+            strokeColor="rgba(66, 133, 244, 1)"
+            strokeWidth={3}
+          />
+          
+          {/* Accuracy circle (outer ring) */}
+          <Circle
+            center={userLocation}
+            radius={50} // Outer accuracy ring
+            fillColor="rgba(66, 133, 244, 0.1)"
+            strokeColor="rgba(66, 133, 244, 0.5)"
+            strokeWidth={1}
+          />
+          
+          {/* Draggable user location marker (prominent cursor style) */}
           <Marker
             coordinate={userLocation}
-            title="Your Location"
-            description="Shillong, Meghalaya"
-            pinColor="blue"
-          />
+            draggable={true}
+            onDragEnd={(e) => handleLocationDrag(e.nativeEvent.coordinate)}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+          >
+            <View style={{
+              width: 50,
+              height: 50,
+              borderRadius: 25,
+              backgroundColor: 'rgba(66, 133, 244, 0.2)',
+              borderWidth: 3,
+              borderColor: '#ffffff',
+              justifyContent: 'center',
+              alignItems: 'center',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.3,
+              shadowRadius: 4,
+              elevation: 5,
+            }}>
+              {/* Outer ring */}
+              <View style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: 'rgba(66, 133, 244, 0.3)',
+                borderWidth: 2,
+                borderColor: '#4285F4',
+                justifyContent: 'center',
+                alignItems: 'center'
+              }}>
+                {/* Inner dot */}
+                <View style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  backgroundColor: '#4285F4',
+                  borderWidth: 2,
+                  borderColor: '#ffffff'
+                }} />
+              </View>
+            </View>
+          </Marker>
           
           {/* Other destination markers */}
           {cityMarkers.map((marker) => (
@@ -156,6 +359,57 @@ export default function RidesScreen() {
             />
           ))}
         </MapView>
+        
+        {/* Zoom Controls - Vertical Stack */}
+        <View className="absolute bottom-52 right-4 flex-col space-y-2">
+          {/* Zoom In Button */}
+          <TouchableOpacity 
+            className="w-12 h-12 rounded-full items-center justify-center border-2 border-gray-300"
+            onPress={zoomIn}
+            style={{
+              backgroundColor: '#FFFFFF',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.25,
+              shadowRadius: 4,
+              elevation: 5,
+            }}
+          >
+            <Plus size={24} color="#374151" />
+          </TouchableOpacity>
+          
+          {/* Zoom Out Button */}
+          <TouchableOpacity 
+            className="w-12 h-12 rounded-full items-center justify-center border-2 border-gray-300"
+            onPress={zoomOut}
+            style={{
+              backgroundColor: '#FFFFFF',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.25,
+              shadowRadius: 4,
+              elevation: 5,
+            }}
+          >
+            <Minus size={24} color="#374151" />
+          </TouchableOpacity>
+        </View>
+
+        {/* My Location Button - Moved to avoid overlap */}
+        <TouchableOpacity 
+          className="absolute bottom-32 right-4 w-14 h-14 rounded-full items-center justify-center border-2 border-blue-500"
+          onPress={focusOnUserLocation}
+          style={{
+            backgroundColor: '#FFFFFF',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.3,
+            shadowRadius: 6,
+            elevation: 8,
+          }}
+        >
+          <Locate size={28} color="#4285F4" />
+        </TouchableOpacity>
         
         {/* Close button (top right) */}
         <TouchableOpacity className="absolute top-16 right-6 bg-fintech-bg-card w-12 h-12 rounded-2xl items-center justify-center shadow-lg border border-fintech-border">
